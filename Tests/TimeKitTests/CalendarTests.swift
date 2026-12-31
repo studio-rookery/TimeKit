@@ -454,4 +454,48 @@ extension CalendarTests {
         XCTAssertEqual(chinese.startDate(of: month_2001_01), Date("2000/12/26 00:00"))
         XCTAssertEqual(chinese.startDate(of: year_2001), Date("2000/02/05 00:00"))
     }
+
+    func testMonthAfterReferenceMonthInChineseCalendar() {
+        let calendar = Calendar.chinese
+        let nextMonth = calendar.dateInterval(of: .month, for: Date.referenceDate)!.end
+        let before = Date(timeIntervalSinceReferenceDate: nextMonth.timeIntervalSinceReferenceDate.nextDown)
+        XCTAssertEqual(calendar.month(for: before), month_2001_01)
+        XCTAssertEqual(calendar.month(for: nextMonth), month_2001_01.next)
+    }
+
+    func testYearAfterReferenceYearInChineseCalendar() {
+        let calendar = Calendar.chinese
+        let nextYear = calendar.dateInterval(of: .year, for: Date.referenceDate)!.end
+        let before = Date(timeIntervalSinceReferenceDate: nextYear.timeIntervalSinceReferenceDate.nextDown)
+        XCTAssertEqual(calendar.year(for: before), year_2001)
+        XCTAssertEqual(calendar.year(for: nextYear), year_2001.next)
+    }
+
+    func testIslamicMonthAndYearContainLocalNoon() {
+        let cases = [
+            ("Asia/Tokyo", [Date("1989/01/07 03:00"), Date("1989/01/08 03:00")]),
+            ("Asia/Shanghai", [Date("1999/01/08 04:00"), Date("2001/05/23 04:00"), Date("2001/06/21 04:00")])
+        ]
+        for (zone, dates) in cases {
+            var calendar = Calendar(identifier: .islamic)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            for date in dates {
+                XCTAssertTrue(calendar.dateRange(in: calendar.month(for: date)).contains(date), "\(zone) \(date)")
+                XCTAssertTrue(calendar.dateRange(in: calendar.year(for: date)).contains(date), "\(zone) \(date)")
+            }
+        }
+    }
+
+    func testIslamicPeriodStartsBeforeReferenceDate() {
+        var calendar = Calendar(identifier: .islamic)
+        calendar.timeZone = Calendar.tokyo.timeZone
+        let month = Month(intervalSinceReferenceDate: -148)
+        let year = Year(intervalSinceReferenceDate: -12)
+        let monthStart = calendar.startDate(of: month)
+        let yearStart = calendar.startDate(of: year)
+        XCTAssertEqual(calendar.month(for: monthStart), month)
+        XCTAssertEqual(calendar.month(for: monthStart.addingTimeInterval(-1)), month.previous)
+        XCTAssertEqual(calendar.year(for: yearStart), year)
+        XCTAssertEqual(calendar.year(for: yearStart.addingTimeInterval(-1)), year.previous)
+    }
 }
