@@ -36,8 +36,26 @@ private extension Calendar {
         return referenceDate.addingTimeInterval(-offset)
     }
     
-    func startDateComponents(_ component: Component, for date: Date) -> DateComponents {
-        dateComponents([component], from: baseDate(), to: dateInterval(of: component, for: date)!.start)
+    func periodOffset(_ component: Component, for date: Date) -> Int {
+        let base = baseDate()
+        if identifier == .gregorian {
+            let start = dateInterval(of: component, for: date)!.start
+            return dateComponents([component], from: base, to: start).value(for: component)!
+        }
+
+        // Count from the same month or year start used by startDate(of:).
+        let reference = dateInterval(of: component, for: base)!.start
+        let whole = dateComponents([component], from: reference, to: date).value(for: component)!
+
+        // Whole units truncate toward zero and can round at a boundary. Check both
+        // ends of the candidate range using the same calendar addition as dateRange(in:).
+        if date < self.date(byAdding: component, value: whole, to: reference)! {
+            return whole - 1
+        }
+        if date >= self.date(byAdding: component, value: whole + 1, to: reference)! {
+            return whole + 1
+        }
+        return whole
     }
     
     func startDate<T: ReferenceDateStrideable>(of component: Component, for value: T) -> Date {
@@ -181,7 +199,7 @@ public extension Calendar {
     /// - Parameter date: the date to search.
     /// - Returns: Month containing a given Date.
     func month(for date: Date) -> Month {
-        let interval = startDateComponents(.month, for: date).month!
+        let interval = periodOffset(.month, for: date)
         return Month(intervalSinceReferenceDate: interval)
     }
     
@@ -249,7 +267,7 @@ public extension Calendar {
     /// - Parameter date: the date to search.
     /// - Returns: a Year containing a given Date.
     func year(for date: Date) -> Year {
-        let interval = startDateComponents(.year, for: date).year!
+        let interval = periodOffset(.year, for: date)
         return Year(intervalSinceReferenceDate: interval)
     }
     
